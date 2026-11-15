@@ -5,13 +5,13 @@ refrigeración de Buenos Aires. En producción en **[refrigeracionayp.com](https
 con más de 3.900 productos.
 
 Caso de estudio completo (problema, decisiones y capturas):
-[nicolasromano.vercel.app/proyectos/catalogo-avanzado](https://nicolasromano.vercel.app/proyectos/catalogo-avanzado)
+[nicolasromano.dev/proyectos/catalogo-avanzado](https://www.nicolasromano.dev/proyectos/catalogo-avanzado)
 
 > **English:** Online catalog and ordering system for a refrigeration parts store, in
 > production with 3,900+ products. Typo-tolerant search (Damerau-Levenshtein), technician
 > sign-up with license verification, WhatsApp orders priced on the server, server-rendered
 > pages for SEO and 199 automated tests.
-> [Read the case study](https://nicolasromano.vercel.app/en/projects/catalogo-avanzado).
+> [Read the case study](https://www.nicolasromano.dev/en/projects/catalogo-avanzado).
 
 ## Qué hace
 
@@ -121,5 +121,5 @@ node scripts/__test-seo.mjs
 
 ## Autor
 
-Nicolás Romano · [nicolasromano.vercel.app](https://nicolasromano.vercel.app) ·
+Nicolás Romano · [nicolasromano.dev](https://www.nicolasromano.dev) ·
 [LinkedIn](https://www.linkedin.com/in/nicolasromano3515)
