@@ -201,7 +201,7 @@ La calculadora de kit permite armar los materiales de una instalación completa 
 4. El **Resumen** a la derecha se actualiza automáticamente con el precio de cada componente y el total
 5. Tocar **"Agregar al pedido"**: cada componente entra al carrito como un producto más. El cliente puede seguir comprando y después confirma todo junto desde el carrito.
 
-> Lo que está **sin stock** aparece en el resumen con la etiqueta roja "Sin stock", no suma al total y **no se agrega** al pedido. Al agregar, un aviso dice qué quedó afuera.
+> Los materiales del kit se agregan **aunque figuren sin stock**: el stock de lo que se vende por metro no es confiable y el local los consigue igual. Esto vale solo para los productos cargados en el kit; el resto del catálogo sigue sin poder pedirse sin stock.
 
 > Desde diciembre de 2026 el kit **ya no se manda por WhatsApp aparte**. Así queda registrado en **Admin → Órdenes** como cualquier pedido y sale en el **CSV para el sistema**. A los clientes les aparece una sola vez un cartel "¡Novedad! Ahora podés agregar el kit de instalación al carrito".
 

@@ -42,7 +42,12 @@ export function CartProvider({ children }) {
         const step = Math.min(exists.step || 1, product.step || 1);
         return prev.map((p) =>
           p._id === product._id
-            ? { ...p, step, quantity: redondearMedio(p.quantity + quantity) }
+            ? {
+                ...p,
+                step,
+                desdeKit: p.desdeKit || product.desdeKit || undefined,
+                quantity: redondearMedio(p.quantity + quantity),
+              }
             : p
         );
       }

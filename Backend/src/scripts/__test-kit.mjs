@@ -107,12 +107,13 @@ await check("Cotiza con priceARS, igual que el carrito y los pedidos", async () 
   esperar(cano.subtotal, 31500, "subtotal de 3,5 m");
 });
 
-await check("Lo que no tiene stock se muestra marcado y no suma al total", async () => {
+await check("Lo que figura sin stock se cotiza igual y suma al total", async () => {
+  // Decisión del local: el stock de los materiales de instalación no es
+  // confiable (se fraccionan por metro) y los consiguen igual.
   const aislante = kit.lines.find((l) => l.key === "aislante");
   if (!aislante) throw new Error("el renglón sin stock desapareció de la lista");
-  esperar(aislante.inStock, false, "inStock");
-  esperar(aislante.subtotal, 0, "subtotal");
-  esperar(kit.total, 31500 + 1500, "total");
+  esperar(aislante.subtotal, 2400, "subtotal");
+  esperar(kit.total, 31500 + 2400 + 1500, "total");
 });
 
 await check("Una fracción que no es medio se ignora", async () => {
@@ -153,6 +154,36 @@ await check("0,3 m no es una cantidad válida: se descarta", async () => {
   });
   esperar(res.statusCode, 400, "status");
   esperar(res.body.descartados[0]?.motivo, "cantidad inválida", "motivo");
+});
+
+await check("Un material del kit sin stock se puede pedir igual", async () => {
+  const aislante = await productModel.findOne({ productCode: "AISL14" }).lean();
+  const res = await llamar(createOrder, {
+    body: {
+      products: [{ productId: aislante._id, quantity: 2 }],
+      customerName: "Técnico Prueba",
+      customerPhone: "1122334455",
+    },
+  });
+  esperar(res.statusCode, 201, "status");
+  esperar(res.body.order.products.length, 1, "renglones");
+  await orderModel.deleteOne({ _id: res.body.order._id });
+});
+
+await check("Un producto sin stock que NO es del kit se sigue descartando", async () => {
+  const otro = await productModel.create({
+    productCode: "FUERA", name: "OTRO SIN STOCK", description: "x",
+    priceARS: 500, active: true, inStock: false,
+  });
+  const res = await llamar(createOrder, {
+    body: {
+      products: [{ productId: otro._id, quantity: 1 }],
+      customerName: "Técnico Prueba",
+      customerPhone: "1122334455",
+    },
+  });
+  esperar(res.statusCode, 400, "status");
+  esperar(res.body.descartados[0]?.motivo, "sin stock", "motivo");
 });
 
 console.log("\nÓrdenes con foto");

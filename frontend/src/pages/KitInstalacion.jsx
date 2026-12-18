@@ -1,6 +1,6 @@
 // src/pages/KitInstalacion.jsx
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { ShoppingCart } from "lucide-react";
 import API from "../api/axios";
 import toast from "react-hot-toast";
@@ -25,6 +25,7 @@ const inputStyle = {
 export default function KitInstalacion() {
   const { isServiceApproved } = useAuth();
   const { addToCart } = useCart();
+  const navigate = useNavigate();
   // Los precios que llegan del backend YA vienen con el descuento aplicado si
   // corresponde. Es solo para mostrar: lo que se agrega al carrito es el
   // producto con su precio de lista, y el -10% lo aplica el carrito como con
@@ -118,34 +119,36 @@ export default function KitInstalacion() {
    * Antes el kit terminaba en un WhatsApp aparte: el técnico no podía seguir
    * comprando y el kit no quedaba en Órdenes ni en el CSV para el sistema. Ahora
    * cada renglón entra al carrito como un producto más, con el paso de medio
-   * metro donde corresponde. Lo que no tiene stock no se agrega: el pedido lo
-   * descartaría igual, y es mejor decirlo ahora. */
+   * metro donde corresponde.
+   *
+   * Entra TODO, con o sin stock: el stock de los materiales de instalación no es
+   * confiable (se fracciona por metro) y el local los consigue igual. `desdeKit`
+   * le dice al carrito que no los saque al revalidar; el backend lo confirma por
+   * su cuenta, porque solo acepta sin stock lo que está cargado en el kit. */
   const agregarAlPedido = () => {
-    const conStock = pricing.lines.filter((l) => l.inStock !== false && l.product?._id);
-    const sinStock = pricing.lines.filter((l) => l.inStock === false);
-    if (!conStock.length) {
-      toast.error("Ningún producto del kit tiene stock ahora.");
-      return;
-    }
-    conStock.forEach((l) => addToCart({ ...l.product, step: l.step || 1 }, l.qty));
+    const renglones = pricing.lines.filter((l) => l.product?._id);
+    if (!renglones.length) return;
+    renglones.forEach((l) =>
+      addToCart({ ...l.product, step: l.step || 1, desdeKit: true }, l.qty)
+    );
 
+    // Botón y navigate, no <Link>: el Toaster vive fuera del router (main.jsx)
+    // y un <Link> adentro rompía la página entera.
     toast.success(
       (t) => (
         <span className="text-sm">
-          Kit agregado al pedido ({conStock.length} producto{conStock.length !== 1 ? "s" : ""}).{" "}
-          <Link to="/cart" onClick={() => toast.dismiss(t.id)} className="font-semibold underline">
+          Kit agregado al pedido ({renglones.length} producto{renglones.length !== 1 ? "s" : ""}).{" "}
+          <button
+            type="button"
+            onClick={() => { toast.dismiss(t.id); navigate("/cart"); }}
+            className="font-semibold underline"
+          >
             Ver pedido
-          </Link>
+          </button>
         </span>
       ),
       { duration: 6000 }
     );
-    if (sinStock.length) {
-      toast(`Sin stock, quedaron afuera: ${sinStock.map((l) => l.label).join(", ")}.`, {
-        icon: "⚠️",
-        duration: 7000,
-      });
-    }
   };
 
   const variantLabel = (key) => {
@@ -311,35 +314,24 @@ export default function KitInstalacion() {
           ) : pricing.lines.length ? (
             <div className="space-y-3 transition-opacity" style={{ opacity: loading ? 0.6 : 1 }}>
               <ul className="divide-y" style={{ borderColor: "var(--border)" }}>
-                {pricing.lines.map((l) => {
-                  const sinStock = l.inStock === false;
-                  return (
-                    <li key={l.key} className="py-2.5 flex items-center justify-between gap-2"
-                      style={{ opacity: sinStock ? 0.55 : 1 }}>
-                      <div className="min-w-0">
-                        <p className="text-sm font-medium" style={{ color: "var(--text)" }}>
-                          {l.label}
-                          {l.variant
-                            ? ` (${l.key === "bracket" ? `${l.variant} cm` : l.variant})`
-                            : ""}
-                        </p>
-                        <p className="text-xs" style={{ color: "var(--muted)" }}>
-                          {l.qty.toLocaleString("es-AR")} {l.unit} × ${l.unitPriceARS.toLocaleString("es-AR")}
-                        </p>
-                      </div>
-                      {sinStock ? (
-                        <span className="text-xs font-semibold px-2 py-0.5 rounded-full flex-shrink-0"
-                          style={{ background: "rgba(220,38,38,0.1)", color: "#DC2626" }}>
-                          Sin stock
-                        </span>
-                      ) : (
-                        <span className="text-sm font-semibold flex-shrink-0" style={{ color: "var(--text)" }}>
-                          ${l.subtotal.toLocaleString("es-AR")}
-                        </span>
-                      )}
-                    </li>
-                  );
-                })}
+                {pricing.lines.map((l) => (
+                  <li key={l.key} className="py-2.5 flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium" style={{ color: "var(--text)" }}>
+                        {l.label}
+                        {l.variant
+                          ? ` (${l.key === "bracket" ? `${l.variant} cm` : l.variant})`
+                          : ""}
+                      </p>
+                      <p className="text-xs" style={{ color: "var(--muted)" }}>
+                        {l.qty.toLocaleString("es-AR")} {l.unit} × ${l.unitPriceARS.toLocaleString("es-AR")}
+                      </p>
+                    </div>
+                    <span className="text-sm font-semibold flex-shrink-0" style={{ color: "var(--text)" }}>
+                      ${l.subtotal.toLocaleString("es-AR")}
+                    </span>
+                  </li>
+                ))}
               </ul>
 
               <div className="pt-3 border-t flex items-center justify-between gap-2"

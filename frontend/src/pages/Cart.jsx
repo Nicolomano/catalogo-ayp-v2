@@ -36,7 +36,9 @@ function Cart() {
             quitados.push({ name: item.name, motivo: "ya no está disponible" });
             return [];
           }
-          if (actual.inStock === false) {
+          // Lo que vino del kit de instalación se pide aunque figure sin stock:
+          // el backend lo acepta porque está cargado en el kit.
+          if (actual.inStock === false && !item.desdeKit) {
             quitados.push({ name: actual.name, motivo: "quedó sin stock" });
             return [];
           }

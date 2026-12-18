@@ -6,6 +6,7 @@ import SiteConfig, { CONFIG_DEL_SITIO } from "../services/models/siteConfigModel
 import Product from "../services/models/productModel.js";
 import serviceUserModel from "../services/models/serviceUserModel.js";
 import { resolverCombos } from "../utils/combos.js";
+import { codigosDelKit } from "../utils/kit.js";
 import config from "../config/config.js";
 
 const JWT_SECRET = config.jwtSecret;
@@ -106,6 +107,7 @@ export const createOrder = async (req, res) => {
     // el mismo motivo que el descuento: lo que manda el navegador no se cree.
     await resolverCombos(encontrados);
     const porId = new Map(encontrados.map((p) => [String(p._id), p]));
+    const delKit = await codigosDelKit();
 
     // Releemos cada producto desde DB para evitar manipulación del precio
     for (const item of products) {
@@ -116,7 +118,9 @@ export const createOrder = async (req, res) => {
         descartados.push({ productId: String(item.productId), motivo: "no disponible" });
         continue;
       }
-      if (prod.inStock === false) {
+      // Los materiales del kit de instalación se piden aunque figuren sin stock
+      // (utils/kit.js). Un combo nunca entra por acá: no está cargado en el kit.
+      if (prod.inStock === false && !delKit.has(String(prod.productCode))) {
         // En un combo, saber QUÉ pieza lo frena es la diferencia entre poder
         // reponerla y tener que revisar el combo entero a mano.
         const motivo = prod.faltan?.length

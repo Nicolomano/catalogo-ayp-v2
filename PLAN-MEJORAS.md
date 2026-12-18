@@ -39,7 +39,7 @@
    avisar "Tu sesión venció".
 7. ~~**Kit de instalación:** pedidos sin debounce y desordenados, lógica del dólar vieja,
    productos sin stock en el total~~ → hecho en diciembre: el kit va al carrito (ya no
-   hay WhatsApp en el kit), cotiza con `priceARS` y marca lo que no tiene stock.
+   hay WhatsApp en el kit), cotiza con `priceARS` y sus materiales se piden aunque figuren sin stock.
    **Queda:** el esqueleto infinito si falla la carga del kit (`KitInstalacion.jsx`).
 8. **Carrito** (`Cart.jsx`): "Vaciar" sin confirmación (`:296`); sin tope de cantidad (el
    backend descarta >999 sin avisar); `clearCart()` borra también lo que el pedido descartó
@@ -163,7 +163,7 @@ En orden de valor para el negocio. Todas reutilizan código que ya existe.
 
 ## Cómo verificar cada tanda
 
-- Backend: las 9 suites (`node src/scripts/__test-*.mjs`, 179 pruebas al 18/12) más las
+- Backend: las 9 suites (`node src/scripts/__test-*.mjs`, 181 pruebas al 18/12) más las
   pruebas nuevas de lo que se toque.
 - Frontend: `npm run lint` (14 avisos es lo normal), `npm run build`,
   `node scripts/__test-seo.mjs`.

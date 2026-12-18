@@ -32,7 +32,7 @@ export const priceInstallKit = async (req, res) => {
     // no puede seguir cotizándolo.
     const products = await productModel
       .find({ productCode: { $in: [...codes] }, active: true })
-      .select("productCode name image priceARS inStock")
+      .select("productCode name image priceARS")
       .lean();
     const byCode = new Map(products.map((p) => [p.productCode, p]));
 
@@ -66,7 +66,6 @@ export const priceInstallKit = async (req, res) => {
       // priceARS, igual que el carrito y los pedidos. Antes se recalculaba con la
       // lógica vieja del dólar y el total del kit no coincidía con el del carrito.
       const unitPriceARS = Math.round(aplicar(Number(prod.priceARS) || 0));
-      const inStock = prod.inStock !== false;
 
       lines.push({
         key: item.key,
@@ -77,9 +76,9 @@ export const priceInstallKit = async (req, res) => {
         variant: variant[item.key] || null, // ← útil para mostrar en front
         productCode: pc,
         unitPriceARS,
-        // Sin stock se muestra pero no suma: el carrito no lo deja pedir.
-        subtotal: inStock ? unitPriceARS * qty : 0,
-        inStock,
+        // Con o sin stock: los materiales del kit se piden igual (ver
+        // utils/kit.js). El stock de lo que se vende por metro no es confiable.
+        subtotal: unitPriceARS * qty,
         // El producto tal como lo guarda el carrito, con el precio de LISTA: el
         // -10% service lo aplican el carrito al mostrar y el pedido al cotizar.
         product: {
@@ -88,7 +87,6 @@ export const priceInstallKit = async (req, res) => {
           productCode: prod.productCode,
           image: prod.image || null,
           priceARS: Number(prod.priceARS) || 0,
-          inStock,
         },
       });
     }

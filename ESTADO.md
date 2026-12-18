@@ -333,7 +333,7 @@ node src/scripts/__test-marcas.mjs         # 13 pruebas — script de marcas
 node src/scripts/__test-registro.mjs       # 39 pruebas — registro de técnicos
 node src/scripts/__test-recuperacion.mjs   # 21 pruebas — contraseñas, backup y niveles
 node src/scripts/__test-categorias.mjs     #  6 pruebas — menú de categorías
-node src/scripts/__test-kit.mjs            #  8 pruebas — kit al carrito, medio metro y fotos en Órdenes
+node src/scripts/__test-kit.mjs            # 10 pruebas — kit al carrito, medio metro y fotos en Órdenes
 
 # el frontend
 cd ../frontend
