@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import API from "../api/axios";
-import { ClipboardList, Phone, Calendar, BadgeCheck, Clock, ChevronDown, ChevronUp, Download } from "lucide-react";
+import { ClipboardList, Phone, Calendar, BadgeCheck, Clock, ChevronDown, ChevronUp, Download, Package } from "lucide-react";
 import { descargarCsvParaSistema } from "../utils/csvSistema";
 
 function AdminOrders() {
@@ -169,7 +169,18 @@ function AdminOrders() {
                     <div key={i} className="py-2 border-b last:border-0"
                       style={{ borderColor: "var(--border)" }}>
                     <div className="flex items-center justify-between gap-3">
-                      <div className="min-w-0">
+                      {/* La foto, para saber de qué habla el cliente sin buscar el
+                          código. La manda el backend al listar, así que también
+                          está en las órdenes viejas; producto borrado, sin foto. */}
+                      <div className="w-10 h-10 shrink-0 rounded-lg overflow-hidden flex items-center justify-center"
+                        style={{ background: "var(--surface2)" }}>
+                        {p.image ? (
+                          <img src={p.image} alt="" loading="lazy" className="w-full h-full object-contain" />
+                        ) : (
+                          <Package size={16} style={{ color: "var(--muted)" }} />
+                        )}
+                      </div>
+                      <div className="min-w-0 flex-1">
                         <p className="text-sm font-medium truncate" style={{ color: "var(--text)" }}>{p.name}</p>
                         {p.productCode && (
                           <p className="text-xs font-mono" style={{ color: "var(--muted)" }}>#{p.productCode}</p>
@@ -177,7 +188,7 @@ function AdminOrders() {
                       </div>
                       <div className="text-right shrink-0">
                         <p className="text-sm font-semibold" style={{ color: "var(--text)" }}>
-                          {p.quantity} × {p.priceARS?.toLocaleString("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 0 })}
+                          {p.quantity?.toLocaleString("es-AR")} × {p.priceARS?.toLocaleString("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 0 })}
                         </p>
                         <p className="text-xs" style={{ color: "var(--muted)" }}>
                           = {(p.quantity * p.priceARS)?.toLocaleString("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 0 })}

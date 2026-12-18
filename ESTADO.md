@@ -1,6 +1,6 @@
 # Estado del trabajo
 
-> Última actualización: **10/11/2026**
+> Última actualización: **18/12/2026**
 > Este archivo viaja con el repositorio: en cualquier computadora, `git pull` y está acá.
 
 ---
@@ -35,6 +35,13 @@ Lo último que se terminó, todo desplegado y verificado contra producción:
 
 > ⚠️ **Hacé una copia de seguridad nueva.** Las anteriores al 04/11 no se pueden
 > restaurar (ver el manual, sección 11).
+
+**18/12 — el kit de instalación va al carrito**: ya no
+se manda por WhatsApp aparte; cada componente entra al carrito, se permiten medios metros
+(3,5 m de caño) en carrito, pedidos y CSV, las Órdenes muestran una foto chica de cada
+producto y a los visitantes les sale una vez el cartel "Ahora podés agregar el kit al
+carrito". **A probar con un pedido real:** que el sistema contable acepte `3.5` al importar
+el CSV.
 
 ---
 
@@ -326,10 +333,11 @@ node src/scripts/__test-marcas.mjs         # 13 pruebas — script de marcas
 node src/scripts/__test-registro.mjs       # 39 pruebas — registro de técnicos
 node src/scripts/__test-recuperacion.mjs   # 21 pruebas — contraseñas, backup y niveles
 node src/scripts/__test-categorias.mjs     #  6 pruebas — menú de categorías
+node src/scripts/__test-kit.mjs            #  8 pruebas — kit al carrito, medio metro y fotos en Órdenes
 
 # el frontend
 cd ../frontend
-npm run lint    # 15 problemas es el valor normal, no sumar ninguno
+npm run lint    # 14 problemas es el valor normal, no sumar ninguno
 npm run build
 node scripts/__test-seo.mjs   # 28 pruebas — lo que ve Google (lee la API de producción)
 

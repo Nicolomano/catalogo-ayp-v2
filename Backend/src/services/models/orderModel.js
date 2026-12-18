@@ -11,7 +11,7 @@ const orderSchema = new mongoose.Schema(
         },
         name: String,
         productCode: String,
-            quantity: { type: Number, required: true, min: 1 },
+            quantity: { type: Number, required: true, min: 0.5 }, // medio metro: caño, cable, manguera
         priceUSD: Number,
         priceARS: Number,
 

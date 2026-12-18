@@ -4,6 +4,10 @@ const CartContext = createContext();
 
 const CART_KEY = "ayp_cart_v1";
 
+// Las cantidades van de a medio: 0,1 + 0,2 en coma flotante no da 0,3, y el
+// pedido rechaza cualquier cosa que no sea múltiplo de 0,5.
+const redondearMedio = (n) => Math.round(Number(n) * 2) / 2;
+
 function loadCart() {
   try {
     const raw = localStorage.getItem(CART_KEY);
@@ -25,15 +29,24 @@ export function CartProvider({ children }) {
     }
   }, [cart]);
 
+  /**
+   * `product.step` viene del kit de instalación: el caño, el cable y la manguera
+   * se venden de a medio metro (0,5). El resto de los productos no lo trae y va
+   * de a 1. Si el mismo producto entra una vez por el catálogo y otra por el
+   * kit, queda el paso más chico, para poder sacar el medio metro.
+   */
   const addToCart = (product, quantity = 1) => {
     setCart((prev) => {
       const exists = prev.find((p) => p._id === product._id);
       if (exists) {
+        const step = Math.min(exists.step || 1, product.step || 1);
         return prev.map((p) =>
-          p._id === product._id ? { ...p, quantity: p.quantity + quantity } : p
+          p._id === product._id
+            ? { ...p, step, quantity: redondearMedio(p.quantity + quantity) }
+            : p
         );
       }
-      return [...prev, { ...product, quantity }];
+      return [...prev, { ...product, quantity: redondearMedio(quantity) }];
     });
   };
 
@@ -43,9 +56,10 @@ export function CartProvider({ children }) {
 
   // Unificado para usar _id (antes usaba productCode causando bug silencioso)
   const updateQuantity = (id, quantity) => {
-    if (quantity <= 0) return removeFromCart(id);
+    const q = redondearMedio(quantity);
+    if (q <= 0) return removeFromCart(id);
     setCart((prev) =>
-      prev.map((p) => (p._id === id ? { ...p, quantity } : p))
+      prev.map((p) => (p._id === id ? { ...p, quantity: q } : p))
     );
   };
 

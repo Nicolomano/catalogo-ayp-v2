@@ -126,10 +126,11 @@ export const createOrder = async (req, res) => {
         continue;
       }
 
-      // Number.isInteger descarta NaN, decimales y negativos de una.
-      // Ojo: `qty <= 0` NO alcanzaba, porque NaN <= 0 es false y NaN pasaba.
+      // De a medio: el kit de instalación vende caño, cable y manguera por medio
+      // metro. Number.isInteger(qty * 2) descarta NaN y cualquier otra fracción.
+      // Ojo: `qty <= 0` solo NO alcanzaba, porque NaN <= 0 es false y NaN pasaba.
       const qty = Number(item.quantity);
-      if (!Number.isInteger(qty) || qty <= 0 || qty > MAX_QTY) {
+      if (!Number.isInteger(qty * 2) || qty <= 0 || qty > MAX_QTY) {
         descartados.push({ productId: item.productId, name: prod.name, motivo: "cantidad inválida" });
         continue;
       }
@@ -254,6 +255,20 @@ export const getOrders = async (req, res) => {
         .lean(),
       Order.countDocuments(filter),
     ]);
+
+    // La foto de cada producto, para que el admin sepa de qué habla el cliente.
+    // Se busca al listar y no se guarda en la orden: así la tienen también las
+    // órdenes viejas. Una sola consulta por página; producto borrado, sin foto.
+    const ids = [
+      ...new Set(orders.flatMap((o) => (o.products || []).map((p) => String(p.productId)))),
+    ].filter((id) => mongoose.isValidObjectId(id));
+    if (ids.length) {
+      const conFoto = await Product.find({ _id: { $in: ids } }).select("image").lean();
+      const fotos = new Map(conFoto.map((p) => [String(p._id), p.image || null]));
+      for (const o of orders) {
+        for (const p of o.products || []) p.image = fotos.get(String(p.productId)) || null;
+      }
+    }
 
     res.json({
       orders,

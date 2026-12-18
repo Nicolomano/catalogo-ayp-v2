@@ -87,7 +87,8 @@ function Cart() {
   const precioUnitario = (item) =>
     (isServiceApproved ? servicePrice(item.priceARS) : item.priceARS) || 0;
 
-  const total = cart.reduce((sum, item) => sum + precioUnitario(item) * item.quantity, 0);
+  // Redondeado: medio metro de algo con precio impar deja centavos.
+  const total = Math.round(cart.reduce((sum, item) => sum + precioUnitario(item) * item.quantity, 0));
 
   const handleConfirm = async () => {
     // trim: con solo espacios pasaba esta validación y el servidor lo rechazaba.
@@ -204,13 +205,14 @@ function Cart() {
                 </p>
               )}
               <div className="flex items-center gap-2 mt-2">
-                <button onClick={() => updateQuantity(item._id, item.quantity - 1)}
+                {/* Lo que viene del kit sube y baja de a medio metro (step 0,5). */}
+                <button onClick={() => updateQuantity(item._id, item.quantity - (item.step || 1))}
                   className="min-w-[44px] min-h-[44px] rounded-lg flex items-center justify-center font-bold transition-colors hover:bg-[var(--brand)] hover:text-white"
                   style={{ background: "var(--surface2)", color: "var(--text)" }}>−</button>
-                <span className="w-8 text-center font-bold text-sm" style={{ color: "var(--brand)" }}>
-                  {item.quantity}
+                <span className="min-w-8 text-center font-bold text-sm" style={{ color: "var(--brand)" }}>
+                  {item.quantity.toLocaleString("es-AR")}
                 </span>
-                <button onClick={() => updateQuantity(item._id, item.quantity + 1)}
+                <button onClick={() => updateQuantity(item._id, item.quantity + (item.step || 1))}
                   className="min-w-[44px] min-h-[44px] rounded-lg flex items-center justify-center font-bold transition-colors hover:bg-[var(--brand)] hover:text-white"
                   style={{ background: "var(--surface2)", color: "var(--text)" }}>+</button>
               </div>
@@ -219,7 +221,7 @@ function Cart() {
             <div className="flex flex-col items-end gap-2 flex-shrink-0">
               {item.priceARS > 0 && (
                 <p className="text-sm font-bold" style={{ color: "var(--text)" }}>
-                  ${(precioUnitario(item) * item.quantity).toLocaleString("es-AR")}
+                  ${Math.round(precioUnitario(item) * item.quantity).toLocaleString("es-AR")}
                 </p>
               )}
               <button onClick={() => removeFromCart(item._id)}

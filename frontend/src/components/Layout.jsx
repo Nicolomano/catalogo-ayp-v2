@@ -6,6 +6,7 @@ import { useState, useEffect } from "react";
 import WhatsappFloat from "./WhatsappFloat.jsx";
 import WhatsappIcon from "./WhatsappIcon.jsx";
 import CookieBanner from "./CookieBanner.jsx";
+import AvisoKitCarrito from "./AvisoKitCarrito.jsx";
 import Logo from "./Logo.jsx";
 import useWhatsappNumber from "../hooks/useWhatsappNumber.js";
 import useRegistrarVisita from "../hooks/useRegistrarVisita.js";
@@ -234,6 +235,7 @@ function Layout() {
 
       <WhatsappFloat />
       <CookieBanner />
+      <AvisoKitCarrito />
 
       {/* Bottom nav mobile */}
       <nav className="bottom-nav">

@@ -164,7 +164,7 @@ Tocar el ícono de carrito en el menú superior. Se muestran todos los productos
 - Botón para eliminar ese producto del pedido
 
 ### Modificar cantidades en el carrito
-Usar los botones − y + dentro del carrito para ajustar la cantidad de cada producto.
+Usar los botones − y + dentro del carrito para ajustar la cantidad de cada producto. Lo que vino del **kit de instalación** por metro (caño, cable, manguera) sube y baja de a **medio metro**: se ve, por ejemplo, "3,5".
 
 ### El aviso "Actualizamos tu pedido"
 El carrito queda guardado en el navegador del cliente, incluso si cierra la página y vuelve días después. Como los precios se actualizan con cada importación de Excel, **al abrir el carrito el sistema verifica precios y stock**:
@@ -192,24 +192,26 @@ El botón **"Vaciar"** (en rojo) elimina todos los productos del carrito de una 
 
 ## 6. Kit de instalación
 
-La calculadora de kit permite armar un presupuesto estimado para una instalación completa.
+La calculadora de kit permite armar los materiales de una instalación completa y **agregarlos al pedido** junto con el resto de la compra.
 
 ### Cómo usarla
 1. Ir a **Kit** en el menú
-2. Para cada componente (caño de cobre, cable, aislante, ménsulas, etc.), ajustar la cantidad con los botones −/+ o escribir el número directamente
+2. Para cada componente (caño de cobre, cable, aislante, ménsulas, etc.), ajustar la cantidad con los botones −/+ o escribir el número directamente. Caño, cable y manguera van de a medio metro.
 3. Si el componente tiene variantes (ej: distintas medidas de caño), seleccionarlas en el desplegable
 4. El **Resumen** a la derecha se actualiza automáticamente con el precio de cada componente y el total
+5. Tocar **"Agregar al pedido"**: cada componente entra al carrito como un producto más. El cliente puede seguir comprando y después confirma todo junto desde el carrito.
+
+> Lo que está **sin stock** aparece en el resumen con la etiqueta roja "Sin stock", no suma al total y **no se agrega** al pedido. Al agregar, un aviso dice qué quedó afuera.
+
+> Desde diciembre de 2026 el kit **ya no se manda por WhatsApp aparte**. Así queda registrado en **Admin → Órdenes** como cualquier pedido y sale en el **CSV para el sistema**. A los clientes les aparece una sola vez un cartel "¡Novedad! Ahora podés agregar el kit de instalación al carrito".
 
 ### Reglas especiales
 - **Patas de ménsula** y **Patas de piso** son mutuamente excluyentes: si se pone cantidad en una, la otra se pone en 0 automáticamente.
 
 ### Precio service en el kit
-Si un técnico **inició sesión y su cuenta está aprobada**, el resumen del kit muestra los precios y el total **con el 10% de descuento service** ya aplicado, con una etiqueta **"Precio service"**. El mensaje de WhatsApp también sale con esos precios con descuento. Para un visitante no logueado, se ven los precios normales.
+Si un técnico **inició sesión y su cuenta está aprobada**, el resumen del kit muestra los precios y el total **con el 10% de descuento service** ya aplicado, con una etiqueta **"Precio service"**. En el carrito y en el pedido el descuento se aplica igual que a cualquier otro producto. Para un visitante no logueado, se ven los precios normales.
 
-> El descuento lo calcula el servidor, no el navegador. Antes lo hacía el navegador, así que el mensaje que llegaba al local podía decir "con descuento service" sin que nadie lo hubiera verificado.
-
-### Enviar por WhatsApp
-Si hay un número de WhatsApp configurado, aparece el botón verde **"Enviar por WhatsApp"**. Al tocarlo se abre WhatsApp con el detalle completo del kit y el total para cotizar.
+> El descuento lo calcula el servidor, no el navegador.
 
 ---
 
@@ -445,6 +447,20 @@ Cada órdenes muestra:
 - Estado: **Pendiente** (amarillo) o **Contestada** (verde)
 
 Las órdenes se cargan de a 50. Si hay más, aparece **"Ver más órdenes"** al final de la lista.
+
+#### Ver los productos
+Tocar la orden (o **"Ver productos"**) despliega el detalle: cada producto con una **foto chica**, nombre, código, cantidad y precio. La foto ayuda a saber de qué habla el cliente sin buscar el código. Si el producto se borró del catálogo, aparece un ícono gris en lugar de la foto.
+
+Las cantidades pueden tener medio metro (por ejemplo **3,5** de caño), porque el kit de instalación ahora llega como pedido.
+
+#### Cargar el pedido en el sistema: "CSV para el sistema"
+Cada orden tiene el botón **"CSV para el sistema"**, que baja un archivo para importar en la proforma sin tipear artículo por artículo:
+
+1. Tocar **"CSV para el sistema"** en la orden.
+2. En el sistema, en la proforma: **Detalle de Proforma → Importar detalle desde archivo CSV → Usar IdArticulo**, y elegir el archivo.
+3. Los artículos entran **sin precio**. Elegir la lista de precios (**F5**; la de técnicos si corresponde) y el sistema los cotiza.
+
+Los combos salen separados en sus piezas, con las cantidades ya multiplicadas, y si un artículo aparece dos veces se suma en una sola fila. Las cantidades con medio metro salen como `3.5`.
 
 #### Cambiar el estado de una orden
 Clic en **"Marcar como contestada"** / **"Marcar como pendiente"** para alternar el estado. Esto sirve para llevar control interno de cuáles pedidos ya fueron atendidos.

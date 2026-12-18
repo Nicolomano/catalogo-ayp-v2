@@ -37,12 +37,10 @@
 6. **Técnico con la sesión vencida (7 días)** sigue viendo su nombre pero pierde el precio
    service sin aviso (`Context/AuthContext.jsx`). → Detectar el vencimiento, limpiar y
    avisar "Tu sesión venció".
-7. **Kit de instalación:**
-   - Frontend (`KitInstalacion.jsx`): un pedido por cada "+" sin debounce y con respuestas
-     desordenadas (`:87`); texto de WhatsApp sin `encodeURIComponent` (`:96`); skeleton
-     infinito si falla la carga (`:51`).
-   - Backend (`kitController.js:13,65`): cotiza con la lógica del dólar vieja (puede dar $0)
-     y cotiza productos sin stock. → Usar `priceARS` y saltear sin stock, como los pedidos.
+7. ~~**Kit de instalación:** pedidos sin debounce y desordenados, lógica del dólar vieja,
+   productos sin stock en el total~~ → hecho en diciembre: el kit va al carrito (ya no
+   hay WhatsApp en el kit), cotiza con `priceARS` y marca lo que no tiene stock.
+   **Queda:** el esqueleto infinito si falla la carga del kit (`KitInstalacion.jsx`).
 8. **Carrito** (`Cart.jsx`): "Vaciar" sin confirmación (`:296`); sin tope de cantidad (el
    backend descarta >999 sin avisar); `clearCart()` borra también lo que el pedido descartó
    (`:121`).
@@ -165,9 +163,9 @@ En orden de valor para el negocio. Todas reutilizan código que ya existe.
 
 ## Cómo verificar cada tanda
 
-- Backend: las 8 suites (`node src/scripts/__test-*.mjs`, 171 pruebas al 04/11) más las
+- Backend: las 9 suites (`node src/scripts/__test-*.mjs`, 179 pruebas al 18/12) más las
   pruebas nuevas de lo que se toque.
-- Frontend: `npm run lint` (15 avisos es lo normal), `npm run build`,
+- Frontend: `npm run lint` (14 avisos es lo normal), `npm run build`,
   `node scripts/__test-seo.mjs`.
 - En producción: home, catálogo (cortar la red en DevTools para ver el error), un pedido
   de prueba, el panel.

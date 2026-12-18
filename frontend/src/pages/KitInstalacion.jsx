@@ -1,8 +1,12 @@
 // src/pages/KitInstalacion.jsx
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { ShoppingCart } from "lucide-react";
 import API from "../api/axios";
 import toast from "react-hot-toast";
 import { useAuth } from "../Context/AuthContext.jsx";
+import { useCart } from "../Context/CartContext.jsx";
+import { marcarAvisoKitVisto } from "../utils/avisoKit.js";
 import { Helmet } from "react-helmet-async";
 import { TITULO_KIT, DESCRIPCION_KIT } from "../utils/seo.js";
 
@@ -20,18 +24,22 @@ const inputStyle = {
 
 export default function KitInstalacion() {
   const { isServiceApproved } = useAuth();
+  const { addToCart } = useCart();
   // Los precios que llegan del backend YA vienen con el descuento aplicado si
-  // corresponde: antes el -10% lo calculaba el navegador y se escribía en el
-  // WhatsApp sin que nadie lo validara del lado servidor.
+  // corresponde. Es solo para mostrar: lo que se agrega al carrito es el
+  // producto con su precio de lista, y el -10% lo aplica el carrito como con
+  // cualquier otro producto.
 
   const [meta, setMeta]       = useState([]);
   const [qty, setQty]         = useState({});
   const [variant, setVariant] = useState({});
   const [pricing, setPricing] = useState({ lines: [], total: 0 });
   const [loading, setLoading] = useState(false);
-  const [waNumber, setWaNumber] = useState("");
 
-  /* Cargar metadata + WhatsApp */
+  // Quien llega al kit ya se enteró de que se puede agregar al carrito.
+  useEffect(() => { marcarAvisoKitVisto(); }, []);
+
+  /* Cargar metadata */
   useEffect(() => {
     API.get("/kits/install/meta")
       .then((res) => {
@@ -49,10 +57,6 @@ export default function KitInstalacion() {
         setVariant(initialVar);
       })
       .catch(() => toast.error("No se pudo cargar el kit"));
-
-    API.get("/site-config")
-      .then((r) => setWaNumber((r.data?.whatsapp || "").replace(/\D/g, "")))
-      .catch(() => {});
   }, []);
 
   /* Exclusión: patas de ménsula vs piso */
@@ -64,6 +68,9 @@ export default function KitInstalacion() {
       const next = { ...prev, [key]: v };
       if (key === "feet_bracket" && v > 0) next["feet_floor"] = 0;
       if (key === "feet_floor" && v > 0) next["feet_bracket"] = 0;
+      // Las claves que tiene cargadas hoy el kit en producción.
+      if (key === "patas_mensula" && v > 0) next["patas_piso"] = 0;
+      if (key === "patas_piso" && v > 0) next["patas_mensula"] = 0;
       return next;
     });
   };
@@ -71,35 +78,75 @@ export default function KitInstalacion() {
   const handleVariant = (key, value) =>
     setVariant((prev) => ({ ...prev, [key]: value }));
 
-  /* Calcular precio */
-  const fetchPrice = async () => {
-    try {
-      setLoading(true);
-      const res = await API.post("/kits/install/price", { quantities: qty, variant });
-      setPricing(res.data);
-    } catch {
-      toast.error("No se pudo calcular el precio");
-    } finally {
-      setLoading(false);
+  /* Calcular precio
+   *
+   * Cada "+" disparaba un pedido al instante y el resumen se reemplazaba por el
+   * esqueleto de carga mientras tanto. Con el kit armado (10 renglones), la lista
+   * se vaciaba y volvía en cada toque, la página cambiaba de alto y saltaba; y si
+   * dos respuestas llegaban desordenadas quedaba a la vista la vieja. Un cliente
+   * lo contó como "pongo más de 6 productos y me desaparecen de la lista".
+   *
+   * Ahora se espera a que deje de tocar, se descarta cualquier respuesta que no
+   * sea la del último cambio, y el resumen anterior queda visible mientras se
+   * recalcula. */
+  useEffect(() => {
+    if (!meta.length) return;
+    const controller = new AbortController();
+    // Desde el toque, no desde el pedido: mientras se espera, el total a la
+    // vista ya es viejo y "Agregar al pedido" no lo tiene que usar.
+    setLoading(true);
+    const timer = setTimeout(async () => {
+      try {
+        const res = await API.post(
+          "/kits/install/price",
+          { quantities: qty, variant },
+          { signal: controller.signal }
+        );
+        setPricing(res.data);
+      } catch (err) {
+        if (controller.signal.aborted) return;
+        toast.error(err.response?.data?.message || "No se pudo calcular el precio");
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+      }
+    }, 350);
+    return () => { clearTimeout(timer); controller.abort(); };
+  }, [qty, variant, meta.length]);
+
+  /* Agregar al pedido
+   *
+   * Antes el kit terminaba en un WhatsApp aparte: el técnico no podía seguir
+   * comprando y el kit no quedaba en Órdenes ni en el CSV para el sistema. Ahora
+   * cada renglón entra al carrito como un producto más, con el paso de medio
+   * metro donde corresponde. Lo que no tiene stock no se agrega: el pedido lo
+   * descartaría igual, y es mejor decirlo ahora. */
+  const agregarAlPedido = () => {
+    const conStock = pricing.lines.filter((l) => l.inStock !== false && l.product?._id);
+    const sinStock = pricing.lines.filter((l) => l.inStock === false);
+    if (!conStock.length) {
+      toast.error("Ningún producto del kit tiene stock ahora.");
+      return;
+    }
+    conStock.forEach((l) => addToCart({ ...l.product, step: l.step || 1 }, l.qty));
+
+    toast.success(
+      (t) => (
+        <span className="text-sm">
+          Kit agregado al pedido ({conStock.length} producto{conStock.length !== 1 ? "s" : ""}).{" "}
+          <Link to="/cart" onClick={() => toast.dismiss(t.id)} className="font-semibold underline">
+            Ver pedido
+          </Link>
+        </span>
+      ),
+      { duration: 6000 }
+    );
+    if (sinStock.length) {
+      toast(`Sin stock, quedaron afuera: ${sinStock.map((l) => l.label).join(", ")}.`, {
+        icon: "⚠️",
+        duration: 7000,
+      });
     }
   };
-
-  useEffect(() => { if (meta.length) fetchPrice(); }, [qty, variant, meta.length]);
-
-  /* Texto WhatsApp */
-  const waText = useMemo(() => {
-    const lines = pricing.lines
-      .map((l) => {
-        const varLabel = l.variant
-          ? ` (${l.key === "bracket" ? `${l.variant} cm` : l.variant})`
-          : "";
-        return `• ${l.label}${varLabel}: ${l.qty} ${l.unit} — $${l.unitPriceARS.toLocaleString("es-AR")} c/u`;
-      })
-      .join("%0A");
-    // El flag lo confirma el backend, no el navegador.
-    const serviceNote = pricing.conDescuento ? "%0A(Precios con descuento service -10%)" : "";
-    return `Hola! Quiero cotizar el siguiente kit de instalación:%0A${lines}%0A%0ATotal: $${pricing.total.toLocaleString("es-AR")}${serviceNote}`;
-  }, [pricing]);
 
   const variantLabel = (key) => {
     if (key === "copper_small" || key === "copper_big") return "Medida:";
@@ -135,6 +182,13 @@ export default function KitInstalacion() {
         </h1>
         <p className="text-sm mt-1" style={{ color: "var(--muted)" }}>
           Ajustá cantidades y elegí las variantes. El total se calcula automáticamente.
+        </p>
+        <p
+          className="text-sm mt-3 px-3 py-2 rounded-xl inline-flex items-center gap-2"
+          style={{ background: "var(--brand-tint)", color: "var(--text)" }}
+        >
+          <ShoppingCart size={15} style={{ color: "var(--brand)" }} className="shrink-0" />
+          Armá el kit y agregalo al pedido: podés seguir comprando y mandar todo junto.
         </p>
       </div>
 
@@ -240,7 +294,9 @@ export default function KitInstalacion() {
             Resumen
           </h2>
 
-          {loading ? (
+          {/* El esqueleto solo la primera vez: después, mientras recalcula, queda
+              el resumen anterior un poco atenuado. */}
+          {loading && !pricing.lines.length ? (
             <div className="space-y-3">
               {Array.from({ length: 4 }).map((_, i) => (
                 <div key={i} className="py-2.5 flex items-center justify-between gap-2">
@@ -253,26 +309,37 @@ export default function KitInstalacion() {
               ))}
             </div>
           ) : pricing.lines.length ? (
-            <>
+            <div className="space-y-3 transition-opacity" style={{ opacity: loading ? 0.6 : 1 }}>
               <ul className="divide-y" style={{ borderColor: "var(--border)" }}>
-                {pricing.lines.map((l) => (
-                  <li key={l.key} className="py-2.5 flex items-center justify-between gap-2">
-                    <div className="min-w-0">
-                      <p className="text-sm font-medium" style={{ color: "var(--text)" }}>
-                        {l.label}
-                        {l.variant
-                          ? ` (${l.key === "bracket" ? `${l.variant} cm` : l.variant})`
-                          : ""}
-                      </p>
-                      <p className="text-xs" style={{ color: "var(--muted)" }}>
-                        {l.qty} {l.unit} × ${l.unitPriceARS.toLocaleString("es-AR")}
-                      </p>
-                    </div>
-                    <span className="text-sm font-semibold flex-shrink-0" style={{ color: "var(--text)" }}>
-                      ${l.subtotal.toLocaleString("es-AR")}
-                    </span>
-                  </li>
-                ))}
+                {pricing.lines.map((l) => {
+                  const sinStock = l.inStock === false;
+                  return (
+                    <li key={l.key} className="py-2.5 flex items-center justify-between gap-2"
+                      style={{ opacity: sinStock ? 0.55 : 1 }}>
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium" style={{ color: "var(--text)" }}>
+                          {l.label}
+                          {l.variant
+                            ? ` (${l.key === "bracket" ? `${l.variant} cm` : l.variant})`
+                            : ""}
+                        </p>
+                        <p className="text-xs" style={{ color: "var(--muted)" }}>
+                          {l.qty.toLocaleString("es-AR")} {l.unit} × ${l.unitPriceARS.toLocaleString("es-AR")}
+                        </p>
+                      </div>
+                      {sinStock ? (
+                        <span className="text-xs font-semibold px-2 py-0.5 rounded-full flex-shrink-0"
+                          style={{ background: "rgba(220,38,38,0.1)", color: "#DC2626" }}>
+                          Sin stock
+                        </span>
+                      ) : (
+                        <span className="text-sm font-semibold flex-shrink-0" style={{ color: "var(--text)" }}>
+                          ${l.subtotal.toLocaleString("es-AR")}
+                        </span>
+                      )}
+                    </li>
+                  );
+                })}
               </ul>
 
               <div className="pt-3 border-t flex items-center justify-between gap-2"
@@ -293,21 +360,18 @@ export default function KitInstalacion() {
                 </span>
               </div>
 
-              {waNumber && (
-                <a
-                  href={`https://wa.me/${waNumber}?text=${waText}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="flex items-center justify-center gap-2 w-full py-3 rounded-xl text-white text-sm font-semibold transition-colors"
-                  style={{ background: "#25D366" }}
-                >
-                  <svg viewBox="0 0 32 32" width="16" height="16" fill="currentColor">
-                    <path d="M16.003 2.667C8.638 2.667 2.667 8.638 2.667 16c0 2.358.627 4.67 1.817 6.694L2.667 29.333l6.825-1.789A13.29 13.29 0 0016.003 29.333c7.365 0 13.33-5.97 13.33-13.333S23.368 2.667 16.003 2.667zm6.059 18.264c-.331-.167-1.96-.968-2.264-1.079-.305-.107-.527-.167-.748.166-.223.33-.86 1.079-1.054 1.3-.196.222-.39.248-.72.083-.331-.166-1.398-.515-2.663-1.643-.984-.878-1.648-1.962-1.843-2.293-.194-.33-.02-.51.146-.674.15-.149.33-.389.496-.583.167-.194.222-.332.333-.554.11-.222.055-.416-.028-.583-.083-.167-.748-1.803-1.025-2.47-.27-.648-.545-.56-.748-.57l-.637-.011c-.222 0-.582.083-.888.415-.305.33-1.164 1.137-1.164 2.773 0 1.637 1.192 3.218 1.358 3.44.167.222 2.346 3.584 5.685 5.027.795.343 1.415.547 1.899.7.798.253 1.525.217 2.099.132.64-.096 1.97-.806 2.247-1.584.278-.778.278-1.445.194-1.584-.083-.14-.305-.222-.637-.389z"/>
-                  </svg>
-                  Enviar por WhatsApp
-                </a>
-              )}
-            </>
+              {/* Deshabilitado mientras recalcula: si no, se agregarían las
+                  cantidades de antes del último toque. */}
+              <button
+                type="button"
+                onClick={agregarAlPedido}
+                disabled={loading}
+                className="btn-primary w-full py-3 flex items-center justify-center gap-2 disabled:opacity-50"
+              >
+                <ShoppingCart size={16} />
+                {loading ? "Calculando…" : "Agregar al pedido"}
+              </button>
+            </div>
           ) : (
             <p className="text-sm py-4 text-center" style={{ color: "var(--muted)" }}>
               Elegí cantidades para ver el total.

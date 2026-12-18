@@ -3,14 +3,13 @@ import configModel from "../services/models/configModel.js";
 import productModel from "../services/models/productModel.js";
 import { esServiceAprobado, SERVICE_DISCOUNT } from "./orderController.js";
 
-const MAX_QTY = 9999;
+const MAX_QTY = 999; // el mismo tope que los pedidos: el kit termina en el carrito
 
 export const priceInstallKit = async (req, res) => {
   try {
     const { quantities = {}, variant = {} } = req.body || {};
     const cfg = await configModel.findOne().lean();
     const items = cfg?.installKit?.items || [];
-    const exchangeRate = Number(cfg?.exchangeRate) || 1;
 
     // El descuento se calculaba en el navegador y se escribía en el WhatsApp sin
     // que nadie lo validara. Ahora sale del servidor, igual que en los pedidos.
@@ -33,6 +32,7 @@ export const priceInstallKit = async (req, res) => {
     // no puede seguir cotizándolo.
     const products = await productModel
       .find({ productCode: { $in: [...codes] }, active: true })
+      .select("productCode name image priceARS inStock")
       .lean();
     const byCode = new Map(products.map((p) => [p.productCode, p]));
 
@@ -43,8 +43,9 @@ export const priceInstallKit = async (req, res) => {
 
     for (const item of items) {
       const qty = Number(quantities[item.key] ?? item.defaultQty ?? 0);
-      // `qty <= 0` no filtraba NaN (NaN <= 0 es false).
-      if (!Number.isFinite(qty) || qty <= 0 || qty > MAX_QTY) continue;
+      // Medios metros sí (caño, cable, manguera); cualquier otra fracción, no.
+      // `qty <= 0` solo no filtraba NaN (NaN <= 0 es false).
+      if (!Number.isInteger(qty * 2) || qty <= 0 || qty > MAX_QTY) continue;
 
       // Resolver productCode por variante (genérico)
       let pc = item.productCode;
@@ -62,24 +63,33 @@ export const priceInstallKit = async (req, res) => {
         continue;
       }
 
-      const base = prod.fixedInARS
-        ? Number(prod.priceARS || 0)
-        : Number(prod.priceUSD || 0) * exchangeRate;
-
-      // Redondeado: sin esto el cliente sin descuento veía centavos ("$12.876,79")
-      // y el técnico no, porque el front solo redondeaba el precio con descuento.
-      const unitPriceARS = Math.round(aplicar(base));
-      const subtotal = unitPriceARS * qty;
+      // priceARS, igual que el carrito y los pedidos. Antes se recalculaba con la
+      // lógica vieja del dólar y el total del kit no coincidía con el del carrito.
+      const unitPriceARS = Math.round(aplicar(Number(prod.priceARS) || 0));
+      const inStock = prod.inStock !== false;
 
       lines.push({
         key: item.key,
         label: item.label,
         unit: item.unit,
         qty,
+        step: Number(item.step) || 1,
         variant: variant[item.key] || null, // ← útil para mostrar en front
         productCode: pc,
         unitPriceARS,
-        subtotal,
+        // Sin stock se muestra pero no suma: el carrito no lo deja pedir.
+        subtotal: inStock ? unitPriceARS * qty : 0,
+        inStock,
+        // El producto tal como lo guarda el carrito, con el precio de LISTA: el
+        // -10% service lo aplican el carrito al mostrar y el pedido al cotizar.
+        product: {
+          _id: prod._id,
+          name: prod.name,
+          productCode: prod.productCode,
+          image: prod.image || null,
+          priceARS: Number(prod.priceARS) || 0,
+          inStock,
+        },
       });
     }
 
